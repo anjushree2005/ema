@@ -1,9 +1,7 @@
 const express = require('express')
 const fetch = require('node-fetch')
 const router = express.Router()
-
-const host= 'http://127.0.0.1:8000'
-
+const host= 'http://backend:8000'
 router.get('/', (req, res)=>{
     res.render('index')
 })
@@ -13,7 +11,7 @@ router.get('/addData', (req, res)=>{
 })
 
 router.post('/addData', async(req, res)=>{
-    
+
     const empData = {
         emp_name : req.body.emp_name,
         emp_contact: req.body.emp_contact,
@@ -25,14 +23,14 @@ router.post('/addData', async(req, res)=>{
     const response = await fetch(host, {method: 'POST', body: body,headers: {'Content-Type': 'application/json'} });
     const data = await response.json();
     // console.log(data);
-   
+
     res.render('submitResponse', {data: data})
 })
 
 router.get('/list-employees', async(req, res)=>{
     const response = await fetch(host, {headers: {'Content-Type': 'application/json'}});
     const data = await response.json();
-    console.log(data);
+    console.log(data);                       
     res.render('listEmployee', {data: data})
 })
 
@@ -51,4 +49,5 @@ router.get('/delete/:emp_id', async(req, res)=>{
     res.render('listEmployee', {data: data})
 })
 
-module.exports= router 
+module.exports= router
+ 
