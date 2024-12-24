@@ -17,7 +17,7 @@ build_frontend:
   services:
     - docker:dind
   script:
-    - docker build -t $DOCKER_IMAGE_FRONTEND frontend/
+    - sudo docker build -t $DOCKER_IMAGE_FRONTEND frontend/
 
 # Build backend image
 build_backend:
@@ -26,7 +26,7 @@ build_backend:
   services:
     - docker:dind
   script:
-    - docker build -t $DOCKER_IMAGE_BACKEND backend/
+    - sudo docker build -t $DOCKER_IMAGE_BACKEND backend/
 
 # Build MySQL image
 build_mysql:
@@ -35,7 +35,7 @@ build_mysql:
   services:
     - docker:dind
   script:
-    - docker build -t $DOCKER_IMAGE_MYSQL mysql/
+    - sudo docker build -t $DOCKER_IMAGE_MYSQL mysql/
 
 # Push all images to DockerHub
 push_images:
@@ -44,10 +44,10 @@ push_images:
   services:
     - docker:dind
   script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
-    - docker push $DOCKER_IMAGE_FRONTEND
-    - docker push $DOCKER_IMAGE_BACKEND
-    - docker push $DOCKER_IMAGE_MYSQL
+    - sudo docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
+    - sudo docker push $DOCKER_IMAGE_FRONTEND
+    - sudo docker push $DOCKER_IMAGE_BACKEND
+    - sudo docker push $DOCKER_IMAGE_MYSQL
 
 # Deploy the containers (pull and run them)
 deploy:
@@ -56,14 +56,13 @@ deploy:
   services:
     - docker:dind
   script:
-    - docker pull $DOCKER_IMAGE_FRONTEND
-    - docker pull $DOCKER_IMAGE_BACKEND
-    - docker pull $DOCKER_IMAGE_MYSQL
-    - docker stop frontend backend mysqldb || true
-    - docker rm frontend backend mysqldb || true
-    - docker run -d --name mysqldb --network app-network -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=employees_db -e MYSQL_USER=archit -e MYSQL_PASSWORD=Password1! -p 3306:3306 $DOCKER_IMAGE_MYSQL
-    - docker run -d --name backend --network app-network -e MYSQL_HOST=mysqldb -p 8000:8000 $DOCKER_IMAGE_BACKEND
-    - docker run -d --name frontend --network app-network -p 5000:5000 $DOCKER_IMAGE_FRONTEND
+    - sudo docker pull $DOCKER_IMAGE_FRONTEND
+    - sudo docker pull $DOCKER_IMAGE_BACKEND
+    - sudo docker pull $DOCKER_IMAGE_MYSQL
+    - sudo docker stop frontend backend mysqldb || true
+    - sudo docker rm frontend backend mysqldb || true
+    - sudo docker run -d --name mysqldb --network app-network -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=employees_db -e MYSQL_USER=archit -e MYSQL_PASSWORD=Password1! -p 3306:3306 $DOCKER_IMAGE_MYSQL
+    - sudo docker run -d --name backend --network app-network -e MYSQL_HOST=mysqldb -p 8000:8000 $DOCKER_IMAGE_BACKEND
+    - sudo docker run -d --name frontend --network app-network -p 5000:5000 $DOCKER_IMAGE_FRONTEND
   only:
     - master
-
