@@ -5,9 +5,9 @@ stages:
 
 variables:
   DOCKER_REGISTRY: docker.io
-  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/mukeshsirvi18/frontend
-  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/mukeshsirvi18/backend
-  DOCKER_IMAGE_MYSQL: $DOCKER_REGISTRY/mukeshsirvi18/mysql
+  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/mukesh18s/frontend
+  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/mukesh18s/backend
+  DOCKER_IMAGE_MYSQL: $DOCKER_REGISTRY/mukesh18s/mysql
   DOCKER_DRIVER: overlay2
 
 # Build frontend image
