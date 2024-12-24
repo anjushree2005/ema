@@ -1,67 +1,69 @@
 stages:
-  - test
+  - build
+  - push
   - deploy
 
-nginx-config-test:
-  stage: test
-  script:
-    - docker run --rm -v $PWD/nginx:/data/ --name check-nginx-conf -t -a stdout nginx:latest nginx -t -c /data/nginx.conf
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  tags:
-    - ema
+variables:
+  DOCKER_REGISTRY: docker.io
+  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/yourusername/frontend
+  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/yourusername/backend
+  DOCKER_IMAGE_MYSQL: $DOCKER_REGISTRY/yourusername/mysql
+  DOCKER_DRIVER: overlay2
 
-frontend-build-deploy-prod:
-  stage: deploy
+# Build frontend image
+build_frontend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
   script:
-    - echo "in frontend-deploy-prod job"
-    - rsync -avh frontend/ deployer@127.0.0.1:~/ema/frontend/
-    - >
-      ssh deployer@127.0.0.1 "
-      . ~/.profile &&
-      . ~/.bashrc &&
-      . ~/.nvm/nvm.sh &&
-      node -v &&
-      cd ema/frontend &&
-      npm install &&
-      pm2 restart app.js"
-  tags:
-    - ema
-  rules:
-    - if: $CI_COMMIT_BRANCH == "production"
-      changes:
-        - frontend/**/*
+    - docker build -t $DOCKER_IMAGE_FRONTEND frontend/
 
-backend-build-deploy-prod:
-  stage: deploy
+# Build backend image
+build_backend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
   script:
-    - echo "in backend-deploy-prod job"
-    - rsync -avh backend/ deployer@127.0.0.1:~/ema/backend/
-    - >
-      ssh deployer@127.0.0.1 "
-      . ~/.profile &&
-      . ~/.bashrc &&
-      . ~/.nvm/nvm.sh &&
-      node -v &&
-      cd ema/backend/ &&
-      npm install &&
-      pm2 restart app.js"
-  tags:
-    - ema
-  rules:
-    - if: $CI_COMMIT_BRANCH == "production"
-      changes:
-        - backend/**/*
+    - docker build -t $DOCKER_IMAGE_BACKEND backend/
 
-deploy-nginx-conf:
-  stage: deploy
+# Build MySQL image
+build_mysql:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
   script:
-    - echo "in deploy-nginx-conf script"
-    - rsync -avh nginx/ deployer@127.0.0.1:/home/deployer/ema/nginx
-    - ssh deployer@127.0.0.1 "bash /home/deployer/ema/nginx/restart_nginx.sh"
-  tags:
-    - ema
-  rules:
-    - if: $CI_COMMIT_BRANCH == "production"
-      changes:
-        - nginx/**/*
+    - docker build -t $DOCKER_IMAGE_MYSQL mysql/
+
+# Push all images to DockerHub
+push_images:
+  stage: push
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
+    - docker push $DOCKER_IMAGE_FRONTEND
+    - docker push $DOCKER_IMAGE_BACKEND
+    - docker push $DOCKER_IMAGE_MYSQL
+
+# Deploy the containers (pull and run them)
+deploy:
+  stage: deploy
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker pull $DOCKER_IMAGE_FRONTEND
+    - docker pull $DOCKER_IMAGE_BACKEND
+    - docker pull $DOCKER_IMAGE_MYSQL
+    - docker stop frontend backend mysqldb || true
+    - docker rm frontend backend mysqldb || true
+    - docker run -d --name mysqldb --network app-network -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_DATABASE=employees_db -e MYSQL_USER=archit -e MYSQL_PASSWORD=Password1! -p 3306:3306 $DOCKER_IMAGE_MYSQL
+    - docker run -d --name backend --network app-network -e MYSQL_HOST=mysqldb -p 8000:8000 $DOCKER_IMAGE_BACKEND
+    - docker run -d --name frontend --network app-network -p 5000:5000 $DOCKER_IMAGE_FRONTEND
+  only:
+    - master
+
