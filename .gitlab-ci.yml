@@ -68,4 +68,4 @@ deploy:
     - sudo docker run -d --name frontend --network app-network -p 5000:5000 $DOCKER_IMAGE_FRONTEND
   only:
     - production
-
+#
